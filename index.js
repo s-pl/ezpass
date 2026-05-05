@@ -1,104 +1,109 @@
-var express = require('express');
-var http = require('http');
-const rateLimit = require('express-rate-limit')
+const express = require('express');
+const http = require('http');
+const rateLimit = require('express-rate-limit');
 const { RateLimiterMemory } = require('rate-limiter-flexible');
+const jwt = require('jsonwebtoken');
 
+const authenticatedRuta = require('./routes/authenticated');
+const loginRuta = require('./routes/login');
+const registerRuta = require('./routes/register');
 
-const Socketlimiter = new RateLimiterMemory({
-  points: 5, 
-  duration: 60, 
-});
-const authenticatedRuta = require('./routes/authenticated')
-const loginRuta = require('./routes/login')
-const registerRuta = require('./routes/register')
+require('dotenv').config();
 
+const app = express();
+const server = http.createServer(app);
 
-var app = express();
-var server = http.createServer(app);
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
+const MAX_FILE_SIZE_B64 = Math.ceil(MAX_FILE_SIZE * 1.37);
+
 const io = require('socket.io')(server, {
-  cors: {
-    origin: '*',
-  }
+  cors: { origin: '*' },
+  maxHttpBufferSize: MAX_FILE_SIZE_B64,
 });
 
-const MAX_FILE_SIZE =  30 * 1024 * 1024; 
-require('dotenv').config()
-
+const socketLimiter = new RateLimiterMemory({
+  points: 5,
+  duration: 60,
+});
 
 const limiter = rateLimit({
-  windowMs: 60 * 1000, 
-  max: 5, 
-  message: "Has excedido el límite de peticiones. Por favor, inténtalo de nuevo más tarde."
+  windowMs: 60 * 1000,
+  max: 5,
+  message: 'Has excedido el límite de peticiones. Por favor, inténtalo de nuevo más tarde.'
 });
 
-
-
-
-
 app.set('view engine', 'pug');
-
-app.use(express.json())
-app.use(express.urlencoded({ extended: true }))
+app.use(express.json({ limit: '70mb' }));
+app.use(express.urlencoded({ extended: true, limit: '70mb' }));
 app.use('/public', express.static('public'));
 app.use('/views', express.static('views'));
 
-
 app.use('/login', limiter);
 app.use('/register', limiter);
-app.use('/', loginRuta );
+app.use('/', loginRuta);
 app.use('/', registerRuta);
 app.use('/', authenticatedRuta);
 
-
-
-
-app.get('/', function(req,res){
-  res.sendFile(__dirname + "/public/index.html")
-})
-
-app.get('*', function(req,res){
-  res.sendFile(__dirname + "/public/index.html")
-})
-
-
-
-io.on('connection', (socket) => {
-
-  const handleConnection = () => {
-  
-    socket.on('archivo', handleArchivo(socket));
-  };
-
-  handleConnection(); 
+app.get('/', (req, res) => {
+  res.sendFile(__dirname + '/public/index.html');
 });
 
-const handleArchivo = (socket) => {
-  return async (data) => {
-    try {
-      
-      await Socketlimiter.consume(socket.handshake.address);
-      
-      if (!data || !data.a || data.a.size >= MAX_FILE_SIZE || !data.token) {
-        throw new Error('Archivo demasiado grande o inválido');
-      }
-      
-      const { id, n, a } = data;
-      enviar(socket, id, n, a);
-    } catch (error) {
-      console.error(error);
-      
-    }
-  };
+app.get('*', (req, res) => {
+  res.sendFile(__dirname + '/public/index.html');
+});
+
+const isValidUploadPayload = (data) => {
+  if (!data || typeof data !== 'object') return false;
+  if (!data.id || !data.n || !data.a || !data.token) return false;
+
+  const isTextPayload = typeof data.a === 'string';
+  const payloadSize = isTextPayload ? Buffer.byteLength(data.a, 'utf8') : data.a?.size;
+  if (!payloadSize || payloadSize > MAX_FILE_SIZE_B64) return false;
+
+  return typeof data.id === 'string' && typeof data.n === 'string';
 };
 
-const enviar = (socket, id, nombre, archivo) => {
-  io.emit(id, {
-    nombre,
-    archivo,
-  });
+const verifySocketToken = (token) => {
+  try {
+    return jwt.verify(token, process.env.JWT_TOKEN);
+  } catch {
+    return null;
+  }
 };
+
+io.on('connection', (socket) => {
+  socket.on('archivo', async (data) => {
+    try {
+      await socketLimiter.consume(socket.handshake.address);
+
+      if (!isValidUploadPayload(data)) {
+        return socket.emit('error_archivo', {
+          error: 'Archivo demasiado grande o inválido',
+          maxSizeMb: Math.floor(MAX_FILE_SIZE / (1024 * 1024))
+        });
+      }
+
+      const decoded = verifySocketToken(data.token);
+      if (!decoded?.usuario) {
+        return socket.emit('error_archivo', { error: 'Token inválido o expirado' });
+      }
+
+      io.emit(data.id, {
+        nombre: data.n,
+        archivo: data.a,
+      });
+    } catch (error) {
+      if (error?.remainingPoints === 0 || error?.msBeforeNext) {
+        socket.emit('error_archivo', { error: 'Límite de envíos alcanzado. Inténtalo de nuevo en un minuto.' });
+      } else {
+        console.error('Error al procesar archivo:', error);
+        socket.emit('error_archivo', { error: 'No se pudo procesar el archivo' });
+      }
+    }
+  });
+});
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, function() {
-    console.log(`Servidor escuchando en el puerto: ${PORT}`);
+server.listen(PORT, () => {
+  console.log(`Servidor escuchando en el puerto: ${PORT}`);
 });

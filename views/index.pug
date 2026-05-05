@@ -1,89 +1,124 @@
 doctype html
-head
-  meta(charset='UTF-8')
-  meta(name='viewport' content='width=device-width, initial-scale=1.0')
-  meta(name='description' content='Envía archivos fácilmente con esta aplicación web. Tamaño máximo: 20 MB.')
-  title Env&iacute;a archivos f&aacute;cilmente
-  link(rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap')
-  link(rel='stylesheet' type='text/css' href='/views/style.css')
-  script(src='https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.1.3/socket.io.js')
-h1 EzPass
-main
-  h3 Tama&ntilde;o m&aacute;ximo archivo: 20mb
-  h2
-    | ID: 
-    span#tuid
-  br
-  input#id(type='text' placeholder='Escribe la ID a enviar')
-  br
-  input#enviarArchivo(type='file' name='enviarArchivo' accept='')
-  br
-  button(onclick='mandarArchivo()') Enviar &#xF680;
-  br
-  br
-  #recibido_Archivo
-script.
-  window.onload = function(){
-  alert("El número máximo de envío de archivos es de 5. Una vez gastes el cupo, tendrás que esperar 1 minuto para evitar sobrecargar el servidor. Gracias")
-  }
-  let ID = Math.floor(Math.random()*90000) + 10000;
-  const input = document.getElementById('enviarArchivo');
-  input.addEventListener('change', (event) => {
-  const target = event.target;
-  if (target.files && target.files[0]) {
-  const maxAllowedSize = 20 * 1024 * 1024; // 20 MB
-  if (target.files[0].size > maxAllowedSize) {
-  alert('El tamaño del archivo excede el límite de 20 MB.');
-  target.value = '';
-  }
-  }
-  });
-  const socket = io({
-  transports: ['websocket'],
-  upgrade: false,
-  reconnection: true,
-  reconnectionDelay: 1000,
-  reconnectionDelayMax: 5000,
-  reconnectionAttempts: Infinity,
-  autoConnect: true,
-  maxHttpBufferSize: 1e8,
-  });
-  const id = document.getElementById("tuid");
-  socket.on("connect", () => {
-  id.innerText = ID;
-  socket.on(ID, (mensaje) => {
-  console.log(mensaje);
-  const downloadButton = document.createElement("button");
-  downloadButton.innerText = "Descargar Archivo";
-  downloadButton.addEventListener("click", () => {
-  const linkSource = mensaje.archivo;
-  const downloadLink = document.createElement("a");
-  downloadLink.href = linkSource;
-  downloadLink.download = mensaje.nombre;
-  downloadLink.click();
-  });
-  const recibidoArchivoDiv = document.getElementById("recibido_Archivo");
-  recibidoArchivoDiv.innerHTML = "";
-  recibidoArchivoDiv.appendChild(downloadButton);
-  });
-  });
-  function mandarArchivo() {
-  const ID_ = document.getElementById("id").value;
-  const archivoInput = document.getElementById("enviarArchivo");
-  if (archivoInput.files.length > 0) {
-  const archivo = archivoInput.files[0];
-  const reader = new FileReader();
-  reader.onload = function () {
-  socket.emit("archivo", {
-  "id": ID_,
-  "n": archivoInput.files[0].name,
-  "a": reader.result,
-  "token": "#{token}"
-  });
-  };
-  reader.onerror = function (error) {
-  console.log('Error: ', error);
-  };
-  reader.readAsDataURL(archivo);
-  }
-  }
+html(lang='es')
+  head
+    meta(charset='UTF-8')
+    meta(name='viewport' content='width=device-width, initial-scale=1.0')
+    meta(name='description' content='Envía archivos fácilmente con EzPass. Tamaño máximo: 50 MB.')
+    title Envía archivos fácilmente
+    link(rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap')
+    link(rel='stylesheet' type='text/css' href='/views/style.css')
+    script(src='https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.1.3/socket.io.js')
+  body
+    h1 EzPass
+    main
+      h3 Tamaño máximo por archivo: 50 MB
+      p.helper Comparte archivos rápido con ID y confirma estado en tiempo real.
+      h2
+        | Tu ID: 
+        span#tuid
+      input#id(type='text' placeholder='Escribe la ID destino')
+      input#enviarArchivo(type='file' name='enviarArchivo')
+      button#sendBtn(onclick='mandarArchivo()') Enviar 🚀
+      p#status.status-listo Listo para enviar.
+      #recibido_Archivo
+
+    script.
+      const MAX_ALLOWED_SIZE = 50 * 1024 * 1024;
+      let ID = Math.floor(Math.random() * 90000) + 10000;
+
+      const socket = io({
+        transports: ['websocket'],
+        upgrade: false,
+        reconnection: true,
+        reconnectionDelay: 1000,
+        reconnectionDelayMax: 5000,
+        reconnectionAttempts: Infinity,
+        autoConnect: true,
+        maxHttpBufferSize: 8e7,
+      });
+
+      const statusEl = document.getElementById('status');
+      const fileInput = document.getElementById('enviarArchivo');
+
+      const setStatus = (text, type = 'listo') => {
+        statusEl.className = `status-${type}`;
+        statusEl.textContent = text;
+      };
+
+      fileInput.addEventListener('change', (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        if (file.size > MAX_ALLOWED_SIZE) {
+          setStatus('El archivo excede 50 MB. Selecciona otro.', 'error');
+          event.target.value = '';
+          return;
+        }
+
+        const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+        setStatus(`Archivo seleccionado: ${file.name} (${sizeMb} MB)`, 'listo');
+      });
+
+      socket.on('connect', () => {
+        document.getElementById('tuid').innerText = ID;
+        setStatus('Conectado. Ya puedes enviar archivos.', 'ok');
+
+        socket.on(ID, (mensaje) => {
+          const receivedDiv = document.getElementById('recibido_Archivo');
+          receivedDiv.innerHTML = '';
+
+          const title = document.createElement('p');
+          title.textContent = `Archivo recibido: ${mensaje.nombre}`;
+
+          const downloadButton = document.createElement('button');
+          downloadButton.innerText = 'Descargar archivo';
+          downloadButton.addEventListener('click', () => {
+            const downloadLink = document.createElement('a');
+            downloadLink.href = mensaje.archivo;
+            downloadLink.download = mensaje.nombre;
+            downloadLink.click();
+          });
+
+          receivedDiv.appendChild(title);
+          receivedDiv.appendChild(downloadButton);
+          setStatus('¡Archivo recibido correctamente!', 'ok');
+        });
+      });
+
+      socket.on('error_archivo', (payload) => {
+        setStatus(payload?.error || 'Error al enviar archivo.', 'error');
+      });
+
+      function mandarArchivo() {
+        const targetId = document.getElementById('id').value.trim();
+        const file = fileInput.files?.[0];
+
+        if (!targetId) {
+          setStatus('Debes indicar la ID destino.', 'error');
+          return;
+        }
+
+        if (!file) {
+          setStatus('Selecciona un archivo antes de enviar.', 'error');
+          return;
+        }
+
+        setStatus('Preparando archivo...', 'listo');
+
+        const reader = new FileReader();
+        reader.onload = function () {
+          socket.emit('archivo', {
+            id: targetId,
+            n: file.name,
+            a: reader.result,
+            token: '#{token}'
+          });
+          setStatus('Archivo enviado. Esperando confirmación del receptor.', 'ok');
+        };
+
+        reader.onerror = function () {
+          setStatus('No se pudo leer el archivo.', 'error');
+        };
+
+        reader.readAsDataURL(file);
+      }
