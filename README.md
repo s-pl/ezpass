@@ -1,7 +1,7 @@
 
 # EzPass
 
-Aplicacion Web desarrollada en Node.Js con la libreria Socket.io para la transmision de archivos fácilmente. Actualmente el límite son 20 Mb por archivo.
+Aplicacion Web desarrollada en Node.Js con la libreria Socket.io para la transmision de archivos fácilmente. Actualmente el límite son 50 Mb por archivo y se valida el token JWT también en el canal de Socket.io para reforzar la seguridad de envío.
 
 
 ## ¿Cómo funciona?

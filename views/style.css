@@ -2,14 +2,13 @@
 
 body {
   font-family: 'Poppins', sans-serif;
-  background-color: #f4f4f4;
+  background: linear-gradient(180deg, #f8f9ff 0%, #f2f4ff 100%);
   margin: 0;
   padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   height: 100vh;
-  background: #F8F8F9;
   flex-direction: column;
 }
 
@@ -18,147 +17,68 @@ h1 {
   top: 20px;
   left: 20px;
   font-size: 2rem;
-  color: #000;
+  color: #1f2937;
 }
 
 main {
-  max-width: 600px;
+  max-width: 640px;
   width: 100%;
-  padding: 40px;
+  padding: 34px;
   box-sizing: border-box;
   background: white;
-  border-radius: 10px;
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+  border-radius: 16px;
+  box-shadow: 0 14px 32px rgba(34, 52, 84, 0.16);
   text-align: center;
 }
 
-h3 {
-  margin-bottom: 30px;
-  font-size: 1.5rem;
-  color: #333; 
-}
+h3 { margin-bottom: 8px; color: #111827; }
+.helper { margin: 0 0 20px; color: #6b7280; font-size: 0.95rem; }
 
-h5 {
-  font-size: 1rem;
-  color: #333; 
-}
-
-label {
-  display: block; 
-  margin-bottom: 5px;
-  font-weight: bold; 
-  color: #333;
-}
-
-input[type="text"],
-input[type="password"],
-input[type="file"] {
+input[type="text"], input[type="file"] {
   width: 100%;
-  padding: 10px;
+  padding: 12px;
   box-sizing: border-box;
-  border: 1px solid #ccc;
-  border-radius: 4px; 
-  margin-bottom: 20px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  margin-bottom: 14px;
   font-size: 1rem;
 }
 
 button {
   width: 100%;
-  padding: 10px;
-  box-sizing: border-box;
+  padding: 12px;
   border: none;
-  background-color: #4a90e2; 
+  background-color: #4f46e5;
   color: white;
   cursor: pointer;
-  border-radius: 4px; 
-  font-size: 1rem;
-  transition: background-color 0.3s ease, transform 0.3s ease;
-}
-
-button:hover {
-  background-color: #357ABD;
-  transform: scale(1.05);
-}
-
-form {
-  margin-bottom: 20px; 
-}
-
-.container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-}
-
-.card {
-  background: white;
   border-radius: 10px;
-  padding: 20px;
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
-  width: 100%;
-  max-width: 400px;
+  font-size: 1rem;
+  transition: 0.2s ease;
 }
 
-.card h3 {
-  color: #2d6e17;
-}
-#tuid {
-  margin-right: 10px; /* Ajusta el espacio entre el texto "ID:" y el QR */
-}
-#qrcode {
+button:hover { background-color: #4338ca; transform: translateY(-1px); }
+
+#recibido_Archivo {
   margin-top: 20px;
+  text-align: left;
+  border-top: 1px solid #e5e7eb;
+  padding-top: 14px;
 }
+
+#recibido_Archivo p { margin: 0 0 10px; color: #111827; }
+
+#status {
+  margin-top: 12px;
+  padding: 10px;
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+
+.status-listo { background: #eef2ff; color: #3730a3; }
+.status-ok { background: #ecfdf5; color: #065f46; }
+.status-error { background: #fef2f2; color: #991b1b; }
 
 @media (max-width: 768px) {
-  h1 {
-    font-size: 1.5rem;
-    top: 10px;
-    left: 10px;
-  }
-
-  main {
-    padding: 20px;
-  }
-
-  .card {
-    padding: 15px;
-  }
-
-  button {
-    font-size: 0.9rem;
-  }
-
-  input[type="text"],
-  input[type="password"],
-  input[type="file"] {
-    font-size: 0.9rem;
-  }
-}
-#idContainer {
-  display: flex;
-  align-items: center;
-}
-@media (max-width: 480px) {
-  h1 {
-    font-size: 1.2rem;
-  }
-
-  .container {
-    padding: 10px;
-  }
-
-  .card {
-    padding: 10px;
-  }
-
-  button {
-    font-size: 0.8rem;
-  }
-
-  input[type="text"],
-  input[type="password"],
-  input[type="file"] {
-    font-size: 0.8rem;
-  }
+  h1 { font-size: 1.5rem; top: 12px; left: 12px; }
+  main { padding: 20px; border-radius: 12px; }
 }
